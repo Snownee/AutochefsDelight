@@ -1,0 +1,12 @@
+{
+  "type": "farmersdelight:cooking",
+  "ingredients": [
+    "minecraft:apple",
+    "minecraft:carrot"
+  ],
+  "result": {
+    "id": "minecraft:baked_potato"
+  },
+  "cookingtime": 20,
+  "experience": 0.1
+}

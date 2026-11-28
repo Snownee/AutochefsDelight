@@ -1,0 +1,12 @@
+{
+  "type": "farmersdelight:cooking",
+  "ingredients": [
+    "minecraft:apple",
+    "minecraft:sugar"
+  ],
+  "result": {
+    "id": "minecraft:golden_apple"
+  },
+  "cookingtime": 1,
+  "experience": 0.1
+}

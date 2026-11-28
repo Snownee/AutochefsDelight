@@ -1,0 +1,12 @@
+{
+  "type": "farmersdelight:cooking",
+  "ingredients": [
+    "minecraft:apple",
+    "minecraft:beetroot"
+  ],
+  "result": {
+    "id": "minecraft:bread"
+  },
+  "cookingtime": 20,
+  "experience": 0.1
+}

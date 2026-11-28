@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "autochefsdelight-gametest",
+  "version": "1.0.0",
+  "name": "AutochefsDelight Game Tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "snownee.autochefsdelight.gametest.CookingPotGameTest"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "~26.1",
+    "fabric-gametest-api-v1": "*",
+    "farmersdelight": ">=26.1-3.6.6",
+    "autochefsdelight": "*"
+  }
+}
