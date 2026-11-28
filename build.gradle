@@ -110,24 +110,31 @@ publishMods {
     changelog = file('CHANGELOG.md').exists() ? file('CHANGELOG.md').text : ''
     type = ['release': STABLE, 'beta': BETA, 'alpha': ALPHA][release_type]
     modLoaders.add("fabric")
-    modLoaders.add("quilt")
     displayName = "[Fabric ${supported_version}] ${mod_version}"
     version = realVersion
 
     curseforge {
         projectId = "964282"
         accessToken = providers.environmentVariable("CURSE_TOKEN")
+        client = true
+        server = true
+        // publishMod.py: keep-minecraft-versions
         minecraftVersions.add(minecraft_version)
         minecraftVersions.add("26.1")
         minecraftVersions.add("26.1.1")
+        minecraftVersions.add("26.2")
+        minecraftVersions.add("26.3")
         requires("farmers-delight-refabricated")
     }
     modrinth {
         projectId = "HY0PMpa3"
         accessToken = providers.environmentVariable("MODRINTH_TOKEN")
+        // publishMod.py: keep-minecraft-versions
         minecraftVersions.add(minecraft_version)
         minecraftVersions.add("26.1")
         minecraftVersions.add("26.1.1")
+        minecraftVersions.add("26.2")
+        minecraftVersions.add("26.3")
         requires("farmers-delight-refabricated")
     }
 }
