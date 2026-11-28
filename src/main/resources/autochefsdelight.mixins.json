@@ -1,10 +1,11 @@
 {
 	"required": true,
 	"package": "snownee.autochefsdelight.mixin",
-	"compatibilityLevel": "JAVA_21",
+	"compatibilityLevel": "JAVA_25",
 	"mixins": [
 		"CookingPotBlockEntityMixin",
 		"CookingPotRecipeMixin",
+		"RecipeManagerAccess",
 		"RecipeWrapperAccess",
 		"ReloadableServerResourcesMixin",
 		"SyncedBlockEntityMixin"
@@ -12,7 +13,8 @@
 	"injectors": {
 		"defaultRequire": 1
 	},
-  "overwrites": {
-    "requireAnnotations": true
-  }
+	"minVersion": "0.8",
+	"mixinextras": {
+		"minVersion": "0.5.4"
+	}
 }

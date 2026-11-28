@@ -2,6 +2,7 @@ package snownee.autochefsdelight.mixin;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,11 +13,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.google.common.collect.Lists;
 
-import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
-import snownee.autochefsdelight.util.CommonProxy;
 import snownee.autochefsdelight.util.DummyRecipeInput;
 import snownee.autochefsdelight.util.RecipeMatcher;
 import vectorwing.farmersdelight.common.crafting.CookingPotRecipe;
@@ -25,17 +24,18 @@ import vectorwing.farmersdelight.refabricated.inventory.RecipeWrapper;
 @Mixin(CookingPotRecipe.class)
 public abstract class CookingPotRecipeMixin {
 
-	@Shadow(remap = false)
+	@Shadow
 	@Final
-	private NonNullList<Ingredient> inputItems;
+	private List<Ingredient> inputItems;
 
 	@Inject(
 			method = "matches(Lvectorwing/farmersdelight/refabricated/inventory/RecipeWrapper;Lnet/minecraft/world/level/Level;)Z",
 			at = @At("HEAD"),
 			cancellable = true)
-	private void matches(RecipeWrapper inv, Level level, CallbackInfoReturnable<Boolean> ci) {
+	private void autochef$matches(RecipeWrapper inv, Level level, CallbackInfoReturnable<Boolean> ci) {
 		List<ItemStack> inputs;
 		int[] amount;
+		int[] inputIndexes;
 		if (inv instanceof DummyRecipeInput ctx) {
 			if (ctx.itemCount < inputItems.size()) {
 				ci.setReturnValue(false);
@@ -43,6 +43,7 @@ public abstract class CookingPotRecipeMixin {
 			}
 			inputs = ctx.filteredInputs;
 			amount = ctx.amount;
+			inputIndexes = ctx.inputIndexes;
 		} else {
 			inputs = Lists.newArrayListWithExpectedSize(CookingPotRecipe.INPUT_SLOTS);
 			int itemCount = 0;
@@ -61,12 +62,12 @@ public abstract class CookingPotRecipeMixin {
 			for (int i = 0; i < amount.length; i++) {
 				amount[i] = inputs.get(i).getCount();
 			}
+			inputIndexes = IntStream.range(0, CookingPotRecipe.INPUT_SLOTS)
+					.filter(slot -> !inv.getItem(slot).isEmpty())
+					.toArray();
 		}
-		Optional<RecipeMatcher<ItemStack>> match = RecipeMatcher.findMatches(inputs, inputItems, amount);
+		Optional<RecipeMatcher<ItemStack>> match = RecipeMatcher.findMatches(inputs, inputItems, amount, inputIndexes);
 		if (inv instanceof DummyRecipeInput ctx) {
-			if (CommonProxy.needInputIndexes()) {
-				match.ifPresent(it -> it.inputIndexes = ctx.inputIndexes);
-			}
 			ctx.matchSetter.accept(match.orElse(null));
 		}
 		ci.setReturnValue(match.isPresent());

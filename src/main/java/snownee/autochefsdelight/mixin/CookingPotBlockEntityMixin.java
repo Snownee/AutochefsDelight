@@ -4,7 +4,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,13 +19,12 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.RecipeInput;
-import net.minecraft.world.item.crafting.RecipeManager;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import snownee.autochefsdelight.AutochefsDelight;
 import snownee.autochefsdelight.util.CommonProxy;
@@ -35,25 +33,21 @@ import snownee.autochefsdelight.util.DummyRecipeInput;
 import snownee.autochefsdelight.util.RecipeMatcher;
 import vectorwing.farmersdelight.common.block.entity.CookingPotBlockEntity;
 import vectorwing.farmersdelight.common.crafting.CookingPotRecipe;
-import vectorwing.farmersdelight.refabricated.inventory.ItemStackHandler;
 import vectorwing.farmersdelight.refabricated.inventory.RecipeWrapper;
 
 @Mixin(CookingPotBlockEntity.class)
 public abstract class CookingPotBlockEntityMixin implements CookingPotDuck {
 
-	@Shadow(remap = false)
+	@Shadow
 	protected abstract void ejectIngredientRemainder(ItemStack remainderStack);
 
-	@Shadow(remap = false)
+	@Shadow
 	@Final
 	public static Map<Item, Item> INGREDIENT_REMAINDER_OVERRIDES;
-	@Shadow(remap = false)
+	@Shadow
 	private int cookTime;
-	@Shadow(remap = false)
+	@Shadow
 	private int cookTimeTotal;
-	@Shadow(remap = false)
-	@Final
-	private ItemStackHandler inventory;
 	@Unique
 	@Nullable
 	private RecipeMatcher<ItemStack> autochef$lastRecipeMatch;
@@ -61,32 +55,27 @@ public abstract class CookingPotBlockEntityMixin implements CookingPotDuck {
 	private boolean autochef$updateRecipe = true;
 	@Unique
 	@Nullable
-	private ResourceLocation autochef$processingRecipeID;
+	private ResourceKey<Recipe<?>> autochef$processingRecipeID;
 
-	@WrapOperation(
-			method = "getMatchingRecipe", at = @At(
-			value = "INVOKE",
-			target = "Lnet/minecraft/world/item/crafting/RecipeManager$CachedCheck;getRecipeFor(Lnet/minecraft/world/item/crafting/RecipeInput;Lnet/minecraft/world/level/Level;)Ljava/util/Optional;",
-			remap = true), remap = false)
-	private Optional<RecipeHolder<CookingPotRecipe>> getMatchingRecipe(
-			RecipeManager.CachedCheck<RecipeWrapper, CookingPotRecipe> instance,
-			RecipeInput recipeWrapper,
-			Level level,
-			Operation<Optional<RecipeHolder<CookingPotRecipe>>> original) {
-//		AutochefsDelight.LOGGER.info("getMatchingRecipe");
-		recipeWrapper = new DummyRecipeInput(((RecipeWrapperAccess) recipeWrapper).getHandler(), this::autochef$setRecipeMatch);
+	@Inject(method = "getMatchingRecipe", at = @At("HEAD"), cancellable = true)
+	private void autochef$getMatchingRecipe(
+			RecipeWrapper recipeWrapper,
+			ServerLevel level,
+			CallbackInfoReturnable<Optional<RecipeHolder<CookingPotRecipe>>> cir) {
+		DummyRecipeInput input = new DummyRecipeInput(((RecipeWrapperAccess) recipeWrapper).autochef$handler(), this::autochef$setRecipeMatch);
 		for (RecipeHolder<CookingPotRecipe> recipe : AutochefsDelight.COOKING_POT_RECIPES) {
-			if (recipe.value().matches((RecipeWrapper) recipeWrapper, level)) {
-				return Optional.of(recipe);
+			if (recipe.value().matches(input, level)) {
+				cir.setReturnValue(Optional.of(recipe));
+				return;
 			}
 		}
-		return Optional.empty();
+		cir.setReturnValue(Optional.empty());
 	}
 
 	@WrapOperation(
 			method = "cookingTick", at = @At(
-			value = "INVOKE", target = "Lvectorwing/farmersdelight/common/block/entity/CookingPotBlockEntity;hasInput()Z"), remap = false)
-	private static boolean doNotFindRecipeIfInventoryUnchanged(@NotNull CookingPotBlockEntity cookingPot, Operation<Boolean> original) {
+			value = "INVOKE", target = "Lvectorwing/farmersdelight/common/block/entity/CookingPotBlockEntity;hasInput()Z"))
+	private static boolean autochef$doNotFindRecipeIfInventoryUnchanged(CookingPotBlockEntity cookingPot, Operation<Boolean> original) {
 		CookingPotBlockEntityMixin pot = (CookingPotBlockEntityMixin) (Object) cookingPot;
 		boolean bl = (pot.autochef$updateRecipe || pot.autochef$processingRecipeID != null) && original.call(cookingPot);
 		pot.autochef$updateRecipe = false;
@@ -97,33 +86,31 @@ public abstract class CookingPotBlockEntityMixin implements CookingPotDuck {
 			method = "cookingTick",
 			at = @At(
 					value = "INVOKE",
-					target = "Lvectorwing/farmersdelight/common/block/entity/CookingPotBlockEntity;getMatchingRecipe(Lvectorwing/farmersdelight/refabricated/inventory/RecipeWrapper;)Ljava/util/Optional;"),
-			remap = false)
-	private static Optional<RecipeHolder<CookingPotRecipe>> getProcessingRecipe(
-			@NotNull CookingPotBlockEntity cookingPot,
+					target = "Lvectorwing/farmersdelight/common/block/entity/CookingPotBlockEntity;getMatchingRecipe(Lvectorwing/farmersdelight/refabricated/inventory/RecipeWrapper;Lnet/minecraft/server/level/ServerLevel;)Ljava/util/Optional;"))
+	private static Optional<RecipeHolder<CookingPotRecipe>> autochef$getProcessingRecipe(
+			CookingPotBlockEntity cookingPot,
 			RecipeWrapper recipeWrapper,
+			ServerLevel level,
 			Operation<Optional<RecipeHolder<CookingPotRecipe>>> original) {
 		CookingPotBlockEntityMixin pot = (CookingPotBlockEntityMixin) (Object) cookingPot;
-		ResourceLocation lastRecipeID = pot.autochef$processingRecipeID;
+		ResourceKey<Recipe<?>> lastRecipeID = pot.autochef$processingRecipeID;
 		if (lastRecipeID == null || pot.cookTime + 1 >= pot.cookTimeTotal) {
-			return original.call(cookingPot, recipeWrapper);
+			return original.call(cookingPot, recipeWrapper, level);
 		}
 		//noinspection unchecked
-		return (Optional<RecipeHolder<CookingPotRecipe>>) (Object) Objects.requireNonNull(cookingPot.getLevel()).getRecipeManager().byKey(
-				lastRecipeID);
+		return (Optional<RecipeHolder<CookingPotRecipe>>) (Object) level.getServer().getRecipeManager().byKey(lastRecipeID);
 	}
 
 	@SuppressWarnings("OptionalUsedAsFieldOrParameterType")
 	@Inject(
 			method = "cookingTick", at = @At(
 			value = "INVOKE",
-			target = "Lvectorwing/farmersdelight/common/block/entity/CookingPotBlockEntity;processCooking(Lnet/minecraft/world/item/crafting/RecipeHolder;Lvectorwing/farmersdelight/common/block/entity/CookingPotBlockEntity;)Z",
-			remap = true), remap = false)
-	private static void setProcessingRecipe(
-			Level level,
+			target = "Lvectorwing/farmersdelight/common/block/entity/CookingPotBlockEntity;processCooking(Lnet/minecraft/world/item/crafting/RecipeHolder;Lvectorwing/farmersdelight/common/block/entity/CookingPotBlockEntity;)Z"))
+	private static void autochef$setProcessingRecipe(
+			ServerLevel level,
 			BlockPos pos,
 			BlockState state,
-			@NotNull CookingPotBlockEntity cookingPot,
+			CookingPotBlockEntity cookingPot,
 			CallbackInfo ci,
 			@Local(name = "recipe") Optional<RecipeHolder<CookingPotRecipe>> recipe) {
 		CookingPotBlockEntityMixin pot = (CookingPotBlockEntityMixin) (Object) cookingPot;
@@ -135,10 +122,9 @@ public abstract class CookingPotBlockEntityMixin implements CookingPotDuck {
 			method = "processCooking", at = @At(
 			value = "INVOKE",
 			target = "Lvectorwing/farmersdelight/common/block/entity/CookingPotBlockEntity;setRecipeUsed(Lnet/minecraft/world/item/crafting/RecipeHolder;)V",
-			shift = At.Shift.AFTER,
-			remap = true), cancellable = true, remap = false)
-	private void processCooking(RecipeHolder<CookingPotRecipe> recipe, CookingPotBlockEntity self, CallbackInfoReturnable<Boolean> ci) {
-		Level level = Objects.requireNonNull(self.getLevel());
+			shift = At.Shift.AFTER), cancellable = true)
+	private void autochef$processCooking(RecipeHolder<CookingPotRecipe> recipe, CookingPotBlockEntity self, CallbackInfoReturnable<Boolean> ci) {
+		ServerLevel level = (ServerLevel) Objects.requireNonNull(self.getLevel());
 		if (autochef$lastRecipeMatch == null) {
 			recipe.value().matches(new DummyRecipeInput(self.getInventory(), this::autochef$setRecipeMatch), level);
 			if (autochef$lastRecipeMatch == null) {
@@ -165,9 +151,7 @@ public abstract class CookingPotBlockEntityMixin implements CookingPotDuck {
 				}
 			}
 			stack.shrink(used);
-			if (CommonProxy.needInputIndexes()) {
-				self.getInventory().setStackInSlot(autochef$lastRecipeMatch.inputIndexes[i], stack);
-			}
+			self.getInventory().setStackInSlot(autochef$lastRecipeMatch.inputIndexes[i], stack);
 		}
 		autochef$lastRecipeMatch = null;
 		ci.setReturnValue(true);

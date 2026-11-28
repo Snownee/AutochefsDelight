@@ -15,11 +15,13 @@ public class RecipeMatcher<T> {
 	public int[][] use; // input to tests multimap. map to the indexes of the first N inputs according to the `inputUsed` array
 	private final BitSet data;
 	private final BitSet mask;
+	private boolean matched;
 
-	public RecipeMatcher(List<T> inputs, List<? extends Predicate<T>> tests, int[] inputCapacity) {
+	public RecipeMatcher(List<T> inputs, List<? extends Predicate<T>> tests, int[] inputCapacity, int[] inputIndexes) {
 		this.inputs = inputs;
 		this.tests = tests;
 		this.inputCapacity = inputCapacity;
+		this.inputIndexes = inputIndexes;
 		inputUsed = new int[inputs.size()];
 		use = new int[inputs.size()][tests.size()];
 		data = new BitSet(inputs.size() * tests.size());
@@ -41,16 +43,15 @@ public class RecipeMatcher<T> {
 					continue Inputs;
 				}
 			}
-			inputUsed = null; // failed
-			return;
+			return; // failed
 		}
 		for (int i = 0; i < tests.size(); i++) {
 			mask.clear();
 			if (!match(i)) {
-				inputUsed = null; // failed
-				return;
+				return; // failed
 			}
 		}
+		matched = true;
 	}
 
 	private boolean match(int test) {
@@ -74,7 +75,11 @@ public class RecipeMatcher<T> {
 		return false;
 	}
 
-	public static <T> Optional<RecipeMatcher<T>> findMatches(List<T> inputs, List<? extends Predicate<T>> tests, int[] amount) {
+	public static <T> Optional<RecipeMatcher<T>> findMatches(
+			List<T> inputs,
+			List<? extends Predicate<T>> tests,
+			int[] amount,
+			int[] inputIndexes) {
 //		int sum = 0;
 //		for (int i = 0; i < amount.length; i++) {
 //			sum += amount[i];
@@ -83,8 +88,8 @@ public class RecipeMatcher<T> {
 //		if (sum < testSize)
 //			return Optional.empty();
 
-		RecipeMatcher<T> matcher = new RecipeMatcher<>(inputs, tests, amount);
-		return matcher.inputUsed == null ? Optional.empty() : Optional.of(matcher);
+		RecipeMatcher<T> matcher = new RecipeMatcher<>(inputs, tests, amount, inputIndexes);
+		return matcher.matched ? Optional.of(matcher) : Optional.empty();
 	}
 
 }

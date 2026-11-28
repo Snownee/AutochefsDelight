@@ -19,9 +19,9 @@ public class ReloadableServerResourcesMixin {
 	private RecipeManager recipes;
 
 	// because tags are loaded after recipes, we bake cache here
-	@Inject(at = @At("TAIL"), method = "updateRegistryTags()V")
-	private void updateRegistryTags(CallbackInfo ci) {
-		AutochefsDelight.buildRecipeCache(recipes);
+	@Inject(at = @At("TAIL"), method = "updateComponentsAndStaticRegistryTags()V")
+	private void autochef$updateComponentsAndStaticRegistryTags(CallbackInfo ci) {
+		AutochefsDelight.buildRecipeCache(((RecipeManagerAccess) recipes).autochef$recipes());
 	}
 
 }
