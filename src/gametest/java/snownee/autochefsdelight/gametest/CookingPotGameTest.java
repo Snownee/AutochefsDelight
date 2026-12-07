@@ -158,8 +158,59 @@ public class CookingPotGameTest {
 		helper.succeed();
 	}
 
+	@GameTest
+	public void potPrefersRecipesWithMatchingContainer(GameTestHelper helper) {
+		CookingPotBlockEntity pot = placeHeatedPot(helper);
+		pot.getInventory().setStackInSlot(CookingPotBlockEntity.CONTAINER_SLOT, new ItemStack(Items.BOWL));
+		pot.getInventory().setStackInSlot(0, new ItemStack(Items.SUGAR));
+		pot.getInventory().setStackInSlot(1, new ItemStack(Items.EGG));
+
+		tickPot(helper, pot, 5);
+
+		helper.assertTrue(pot.getInventory().getStackInSlot(0).isEmpty(), "sugar should be consumed");
+		helper.assertTrue(pot.getInventory().getStackInSlot(1).isEmpty(), "egg should be consumed");
+		helper.assertTrue(pot.getInventory().getStackInSlot(CookingPotBlockEntity.CONTAINER_SLOT).isEmpty(),
+				"the bowl should be consumed to serve the meal");
+		// sweet_baked_potato uses the same ingredients but needs no container, so the bowl recipe must win
+		assertOutput(helper, pot, Items.BREAD);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void potFallsBackToRecipesWithoutContainer(GameTestHelper helper) {
+		CookingPotBlockEntity pot = placeHeatedPot(helper);
+		pot.getInventory().setStackInSlot(CookingPotBlockEntity.CONTAINER_SLOT, new ItemStack(Items.BOWL));
+		pot.getInventory().setStackInSlot(0, new ItemStack(Items.APPLE));
+		pot.getInventory().setStackInSlot(1, new ItemStack(Items.SUGAR));
+
+		tickPot(helper, pot, 5);
+
+		helper.assertTrue(pot.getInventory().getStackInSlot(0).isEmpty(), "apple should be consumed");
+		helper.assertTrue(pot.getInventory().getStackInSlot(1).isEmpty(), "sugar should be consumed");
+		helper.assertTrue(pot.getInventory().getStackInSlot(CookingPotBlockEntity.CONTAINER_SLOT).is(Items.BOWL),
+				"the bowl should stay untouched when no recipe uses it");
+		assertOutput(helper, pot, Items.GOLDEN_APPLE);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void potPrefersRecipesWithoutContainerWhenContainerSlotIsEmpty(GameTestHelper helper) {
+		CookingPotBlockEntity pot = placeHeatedPot(helper);
+		pot.getInventory().setStackInSlot(0, new ItemStack(Items.SUGAR));
+		pot.getInventory().setStackInSlot(1, new ItemStack(Items.EGG));
+
+		tickPot(helper, pot, 5);
+
+		helper.assertTrue(pot.getInventory().getStackInSlot(0).isEmpty(), "sugar should be consumed");
+		helper.assertTrue(pot.getInventory().getStackInSlot(1).isEmpty(), "egg should be consumed");
+		// bowl_sweet_bread uses the same ingredients but needs a bowl, which the empty slot cannot provide,
+		// so the container-less sweet_baked_potato must win
+		assertOutput(helper, pot, Items.BAKED_POTATO);
+		helper.succeed();
+	}
+
 	private static CookingPotBlockEntity placeHeatedPot(GameTestHelper helper) {
-		helper.assertTrue(!AutochefsDelight.COOKING_POT_RECIPES.isEmpty(), "cooking pot recipe cache is empty");
+		helper.assertTrue(!AutochefsDelight.cookingPotRecipes.isEmpty(), "cooking pot recipe cache is empty");
 		helper.setBlock(POT_POS.below(), Blocks.MAGMA_BLOCK.defaultBlockState());
 		helper.setBlock(POT_POS, ModBlocks.COOKING_POT.get());
 		return helper.getBlockEntity(POT_POS, CookingPotBlockEntity.class);

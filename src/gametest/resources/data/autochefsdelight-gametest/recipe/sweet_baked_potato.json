@@ -1,0 +1,12 @@
+{
+  "type": "farmersdelight:cooking",
+  "ingredients": [
+    "minecraft:sugar",
+    "minecraft:egg"
+  ],
+  "result": {
+    "id": "minecraft:baked_potato"
+  },
+  "cookingtime": 1,
+  "experience": 0.1
+}

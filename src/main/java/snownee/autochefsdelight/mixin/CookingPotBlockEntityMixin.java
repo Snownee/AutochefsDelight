@@ -71,7 +71,8 @@ public abstract class CookingPotBlockEntityMixin implements CookingPotDuck {
 			ServerLevel level,
 			CallbackInfoReturnable<Optional<RecipeHolder<CookingPotRecipe>>> cir) {
 		DummyRecipeInput input = new DummyRecipeInput(((RecipeWrapperAccess) recipeWrapper).autochef$handler(), this::autochef$setRecipeMatch);
-		for (RecipeHolder<CookingPotRecipe> recipe : AutochefsDelight.COOKING_POT_RECIPES) {
+		ItemStack container = inventory.getStackInSlot(CookingPotBlockEntity.CONTAINER_SLOT);
+		for (RecipeHolder<CookingPotRecipe> recipe : AutochefsDelight.getCookingPotRecipesForContainer(container)) {
 			if (recipe.value().matches(input, level)) {
 				cir.setReturnValue(Optional.of(recipe));
 				return;
