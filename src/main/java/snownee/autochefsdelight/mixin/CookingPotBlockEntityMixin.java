@@ -28,6 +28,7 @@ import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.items.wrapper.RecipeWrapper;
 import snownee.autochefsdelight.AutochefsDelight;
 import snownee.autochefsdelight.util.CommonProxy;
@@ -52,6 +53,9 @@ public abstract class CookingPotBlockEntityMixin implements CookingPotDuck {
 	private ResourceLocation lastRecipeID;
 	@Shadow(remap = false)
 	private int cookTime;
+	@Shadow(remap = false)
+	@Final
+	private ItemStackHandler inventory;
 	@Unique
 	@Nullable
 	private RecipeMatcher<ItemStack> lastRecipeMatch;
@@ -110,7 +114,8 @@ public abstract class CookingPotBlockEntityMixin implements CookingPotDuck {
 			Level level,
 			Operation<Optional<CookingPotRecipe>> original,
 			@Local(argsOnly = true) RecipeWrapper recipeWrapper) {
-		for (CookingPotRecipe recipe : AutochefsDelight.COOKING_POT_RECIPES) {
+		for (CookingPotRecipe recipe : AutochefsDelight.getCookingPotRecipesForContainer(
+				inventory.getStackInSlot(CookingPotBlockEntity.CONTAINER_SLOT))) {
 			if (recipe.matches(recipeWrapper, level)) {
 				return Optional.of(recipe);
 			}
