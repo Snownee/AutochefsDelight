@@ -20,9 +20,11 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -62,6 +64,8 @@ public abstract class CookingPotBlockEntityMixin implements CookingPotDuck {
 	@Unique
 	@Nullable
 	private ResourceLocation autochef$processingRecipeID;
+	@Unique
+	private ItemStack autochef$preview = ItemStack.EMPTY;
 
 	@WrapOperation(
 			method = "getMatchingRecipe", at = @At(
@@ -81,6 +85,12 @@ public abstract class CookingPotBlockEntityMixin implements CookingPotDuck {
 			}
 		}
 		return Optional.empty();
+	}
+
+	@Inject(method = "cookingTick", at = @At("HEAD"), remap = false)
+	private static void autochef$resetPreview(
+			Level level, BlockPos pos, BlockState state, CookingPotBlockEntity cookingPot, CallbackInfo ci) {
+		((CookingPotBlockEntityMixin) (Object) cookingPot).autochef$preview = ItemStack.EMPTY;
 	}
 
 	@WrapOperation(
@@ -125,10 +135,20 @@ public abstract class CookingPotBlockEntityMixin implements CookingPotDuck {
 			BlockState state,
 			@NotNull CookingPotBlockEntity cookingPot,
 			CallbackInfo ci,
-			@Local(name = "recipe") Optional<RecipeHolder<CookingPotRecipe>> recipe) {
+			@Local(ordinal = 0) Optional<RecipeHolder<CookingPotRecipe>> recipe) {
 		CookingPotBlockEntityMixin pot = (CookingPotBlockEntityMixin) (Object) cookingPot;
-		pot.autochef$processingRecipeID = recipe.orElseThrow().id();
+		RecipeHolder<CookingPotRecipe> holder = recipe.orElseThrow();
+		pot.autochef$updatePreview(holder, level);
+		pot.autochef$processingRecipeID = holder.id();
 		pot.autochef$updateRecipe = false;
+	}
+
+	@Inject(method = "processCooking", at = @At("HEAD"), remap = false)
+	private void autochef$clearPreviewOnFinish(
+			RecipeHolder<CookingPotRecipe> recipe, CookingPotBlockEntity cookingPot, CallbackInfoReturnable<Boolean> cir) {
+		if (cookTime + 1 >= recipe.value().getCookTime()) {
+			autochef$preview = ItemStack.EMPTY;
+		}
 	}
 
 	@Inject(
@@ -182,5 +202,21 @@ public abstract class CookingPotBlockEntityMixin implements CookingPotDuck {
 	public void autochef$updateRecipe() {
 		autochef$updateRecipe = true;
 		autochef$processingRecipeID = null;
+	}
+
+	@Override
+	public ItemStack autochef$getPreview() {
+		return autochef$preview;
+	}
+
+	@Unique
+	private void autochef$updatePreview(RecipeHolder<CookingPotRecipe> recipe, Level level) {
+		if (!inventory.getStackInSlot(CookingPotBlockEntity.MEAL_DISPLAY_SLOT).isEmpty()) {
+			autochef$preview = ItemStack.EMPTY;
+			return;
+		}
+		ItemStack preview = recipe.value().assemble(new RecipeWrapper(inventory), level.registryAccess());
+		CustomData.update(DataComponents.CUSTOM_DATA, preview, tag -> tag.putBoolean(AutochefsDelight.PREVIEW_TAG, true));
+		autochef$preview = preview;
 	}
 }

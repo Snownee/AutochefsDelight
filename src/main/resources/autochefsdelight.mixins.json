@@ -4,10 +4,14 @@
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
 		"CookingPotBlockEntityMixin",
+		"CookingPotMenuMixin",
 		"CookingPotRecipeMixin",
 		"RecipeWrapperAccess",
 		"ReloadableServerResourcesMixin",
 		"SyncedBlockEntityMixin"
+	],
+	"client": [
+		"AbstractContainerScreenMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

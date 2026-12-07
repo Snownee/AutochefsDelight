@@ -8,4 +8,6 @@ public interface CookingPotDuck {
 	void autochef$setRecipeMatch(@Nullable RecipeMatcher<ItemStack> lastRecipeMatch);
 
 	void autochef$updateRecipe();
+
+	ItemStack autochef$getPreview();
 }

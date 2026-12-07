@@ -15,6 +15,7 @@ import vectorwing.farmersdelight.common.registry.ModRecipeTypes;
 
 public final class AutochefsDelight {
 	public static final String ID = "autochefsdelight";
+	public static final String PREVIEW_TAG = "autochefsdelight:preview";
 	public static final Logger LOGGER = LogUtils.getLogger();
 	public static List<RecipeHolder<CookingPotRecipe>> COOKING_POT_RECIPES = List.of();
 
