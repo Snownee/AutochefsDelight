@@ -19,6 +19,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 
+import io.github.fabricators_of_create.porting_lib.transfer.item.ItemStackHandlerContainer;
 import io.github.fabricators_of_create.porting_lib.transfer.item.RecipeWrapper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -52,6 +53,9 @@ public abstract class CookingPotBlockEntityMixin implements CookingPotDuck {
 	private ResourceLocation lastRecipeID;
 	@Shadow(remap = false)
 	private int cookTime;
+	@Shadow(remap = false)
+	@Final
+	private ItemStackHandlerContainer inventory;
 	@Unique
 	@Nullable
 	private RecipeMatcher<ItemStack> lastRecipeMatch;
@@ -126,7 +130,8 @@ public abstract class CookingPotBlockEntityMixin implements CookingPotDuck {
 			Level level,
 			Operation<Optional<CookingPotRecipe>> original,
 			@Local(argsOnly = true) RecipeWrapper recipeWrapper) {
-		for (CookingPotRecipe recipe : AutochefsDelight.COOKING_POT_RECIPES) {
+		for (CookingPotRecipe recipe : AutochefsDelight.getCookingPotRecipesForContainer(
+				inventory.getStackInSlot(CookingPotBlockEntity.CONTAINER_SLOT))) {
 			if (recipe.matches(recipeWrapper, level)) {
 				return Optional.of(recipe);
 			}
