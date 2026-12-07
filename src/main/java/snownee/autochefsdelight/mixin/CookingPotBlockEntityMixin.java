@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -18,6 +19,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
@@ -25,16 +27,18 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.items.wrapper.RecipeWrapper;
 import snownee.autochefsdelight.AutochefsDelight;
 import snownee.autochefsdelight.util.CommonProxy;
+import snownee.autochefsdelight.util.CookingPotDuck;
 import snownee.autochefsdelight.util.DummyRecipeContext;
 import snownee.autochefsdelight.util.RecipeMatcher;
 import vectorwing.farmersdelight.common.block.entity.CookingPotBlockEntity;
 import vectorwing.farmersdelight.common.crafting.CookingPotRecipe;
 
 @Mixin(CookingPotBlockEntity.class)
-public abstract class CookingPotBlockEntityMixin {
+public abstract class CookingPotBlockEntityMixin implements CookingPotDuck {
 
 	@Shadow(remap = false)
 	protected abstract void ejectIngredientRemainder(ItemStack remainderStack);
@@ -46,9 +50,42 @@ public abstract class CookingPotBlockEntityMixin {
 	private boolean checkNewRecipe;
 	@Shadow(remap = false)
 	private ResourceLocation lastRecipeID;
+	@Shadow(remap = false)
+	private int cookTime;
 	@Unique
 	@Nullable
 	private RecipeMatcher<ItemStack> lastRecipeMatch;
+	@Unique
+	private ItemStack autochef$preview = ItemStack.EMPTY;
+
+	@Inject(method = "cookingTick", at = @At("HEAD"), remap = false)
+	private static void autochef$resetPreview(
+			Level level, BlockPos pos, BlockState state, CookingPotBlockEntity cookingPot, CallbackInfo ci) {
+		((CookingPotBlockEntityMixin) (Object) cookingPot).autochef$preview = ItemStack.EMPTY;
+	}
+
+	@Inject(
+			method = "cookingTick", at = @At(
+			value = "INVOKE",
+			target = "Lvectorwing/farmersdelight/common/block/entity/CookingPotBlockEntity;processCooking(Lvectorwing/farmersdelight/common/crafting/CookingPotRecipe;Lvectorwing/farmersdelight/common/block/entity/CookingPotBlockEntity;)Z",
+			remap = true), remap = false)
+	private static void autochef$refreshPreview(
+			Level level,
+			BlockPos pos,
+			BlockState state,
+			CookingPotBlockEntity cookingPot,
+			CallbackInfo ci,
+			@Local(ordinal = 0) Optional<CookingPotRecipe> recipe) {
+		((CookingPotBlockEntityMixin) (Object) cookingPot).autochef$updatePreview(recipe.orElseThrow(), level);
+	}
+
+	@Inject(method = "processCooking", at = @At("HEAD"), remap = false)
+	private void autochef$clearPreviewOnFinish(
+			CookingPotRecipe recipe, CookingPotBlockEntity cookingPot, CallbackInfoReturnable<Boolean> cir) {
+		if (cookTime + 1 >= recipe.getCookTime()) {
+			autochef$preview = ItemStack.EMPTY;
+		}
+	}
 
 	@Inject(method = "getMatchingRecipe", at = @At("HEAD"), remap = false)
 	private void getMatchingRecipe(
@@ -123,5 +160,21 @@ public abstract class CookingPotBlockEntityMixin {
 	@Unique
 	public void setRecipeMatch(@Nullable RecipeMatcher<ItemStack> match) {
 		lastRecipeMatch = match;
+	}
+
+	@Override
+	public ItemStack autochef$getPreview() {
+		return autochef$preview;
+	}
+
+	@Unique
+	private void autochef$updatePreview(CookingPotRecipe recipe, Level level) {
+		if (!((CookingPotBlockEntity) (Object) this).getMeal().isEmpty()) {
+			autochef$preview = ItemStack.EMPTY;
+			return;
+		}
+		ItemStack preview = recipe.getResultItem(level.registryAccess()).copy();
+		preview.getOrCreateTag().putBoolean(AutochefsDelight.PREVIEW_TAG, true);
+		autochef$preview = preview;
 	}
 }
