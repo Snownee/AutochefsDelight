@@ -5,9 +5,13 @@
   "refmap": "autochefsdelight.refmap.json",
   "mixins": [
     "CookingPotBlockEntityMixin",
+    "CookingPotMenuMixin",
     "CookingPotRecipeMixin",
     "RecipeWrapperAccess",
     "ReloadableServerResourcesMixin"
+  ],
+  "client": [
+    "AbstractContainerScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1
