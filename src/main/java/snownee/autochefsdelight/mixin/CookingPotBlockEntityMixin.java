@@ -79,7 +79,8 @@ public abstract class CookingPotBlockEntityMixin implements CookingPotDuck {
 			Operation<Optional<RecipeHolder<CookingPotRecipe>>> original) {
 //		AutochefsDelight.LOGGER.info("getMatchingRecipe");
 		recipeWrapper = new DummyRecipeInput(((RecipeWrapperAccess) recipeWrapper).getInv(), this::autochef$setRecipeMatch);
-		for (RecipeHolder<CookingPotRecipe> recipe : AutochefsDelight.COOKING_POT_RECIPES) {
+		ItemStack container = inventory.getStackInSlot(CookingPotBlockEntity.CONTAINER_SLOT);
+		for (RecipeHolder<CookingPotRecipe> recipe : AutochefsDelight.getCookingPotRecipesForContainer(container)) {
 			if (recipe.value().matches((RecipeWrapper) recipeWrapper, level)) {
 				return Optional.of(recipe);
 			}
