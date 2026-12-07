@@ -34,6 +34,10 @@ repositories {
     maven {
         name = "Ladysnake Libs"
         url = 'https://maven.ladysnake.org/releases'
+        content {
+            // Porting Lib 由 devos.one 提供，ladysnake 对这些坐标返回 502 会让依赖解析直接失败
+            excludeGroupByRegex "io\\.github\\.fabricators_of_create.*"
+        }
     }
     maven {
         name = "Greenhouse Maven"
