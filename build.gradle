@@ -14,8 +14,11 @@ base {
 
 repositories {
     maven {
-        name = "Greenhouse Maven"
-        url = 'https://maven.greenhouse.lgbt/releases/'
+        name = "Cassian's Maven"
+        url = 'https://maven.cassian.cc'
+        content {
+            includeGroup "vectorwing"
+        }
     }
     maven { url = "https://api.modrinth.com/maven" }
     flatDir { dir 'libs' }
