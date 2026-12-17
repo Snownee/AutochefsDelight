@@ -206,3 +206,7 @@ publishMods {
         requires("farmers-delight-refabricated")
     }
 }
+
+tasks.named('publishModrinth') {
+    mustRunAfter(tasks.matching { it.name == 'publishCurseforge' })
+}
